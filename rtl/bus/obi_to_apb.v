@@ -21,41 +21,44 @@ module obi_to_apb (
     input  wire        pready
 );
 
-    typedef enum logic [1:0] {IDLE, SETUP, ACCESS} state_t;
-    state_t state;
+    localparam [1:0]
+        ST_IDLE  = 2'd0,
+        ST_SETUP = 2'd1,
+        ST_ACCESS= 2'd2;
+    reg [1:0] state;
 
     // CPU always gets an immediate grant if we are idle
-    assign obi_gnt = (state == IDLE) && obi_req;
+    assign obi_gnt = (state == ST_IDLE) && obi_req;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state <= IDLE;
+            state <= ST_IDLE;
             psel <= 0; penable <= 0; obi_rvalid <= 0;
         end else begin
             case (state)
-                IDLE: begin
+                ST_IDLE: begin
                     obi_rvalid <= 0;
                     if (obi_req) begin
                         paddr  <= obi_addr;
                         pwrite <= obi_we;
                         pwdata <= obi_wdata;
                         psel   <= 1;
-                        state  <= SETUP;
+                        state  <= ST_SETUP;
                     end
                 end
-                SETUP: begin
+                ST_SETUP: begin
                     penable <= 1;
-                    state   <= ACCESS;
+                    state   <= ST_ACCESS;
                 end
-                ACCESS: begin
+                ST_ACCESS: begin
                     if (pready) begin
                         psel <= 0;
                         penable <= 0;
                         obi_rvalid <= 1;
-                        state <= IDLE;
+                        state <= ST_IDLE;
                     end
                 end
-                default: state <= IDLE;
+                default: state <= ST_IDLE;
             endcase
         end
     end

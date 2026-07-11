@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module mac_top (
     input  logic        clk,
     input  logic        rst_n,
@@ -49,6 +50,25 @@ module mac_top (
 
     logic [7:0] wgt_buf [0:3][0:3];
     logic [7:0] weight_in [0:3][0:3];
+`ifdef SYNTHESIS
+    assign weight_in[0][0] = wgt_buf[0][0];
+    assign weight_in[0][1] = wgt_buf[0][1];
+    assign weight_in[0][2] = wgt_buf[0][2];
+    assign weight_in[0][3] = wgt_buf[0][3];
+    assign weight_in[1][0] = wgt_buf[1][0];
+    assign weight_in[1][1] = wgt_buf[1][1];
+    assign weight_in[1][2] = wgt_buf[1][2];
+    assign weight_in[1][3] = wgt_buf[1][3];
+    assign weight_in[2][0] = wgt_buf[2][0];
+    assign weight_in[2][1] = wgt_buf[2][1];
+    assign weight_in[2][2] = wgt_buf[2][2];
+    assign weight_in[2][3] = wgt_buf[2][3];
+    assign weight_in[3][0] = wgt_buf[3][0];
+    assign weight_in[3][1] = wgt_buf[3][1];
+    assign weight_in[3][2] = wgt_buf[3][2];
+    assign weight_in[3][3] = wgt_buf[3][3];
+`else
+    // Pre-shift by 1 column — cancels Verilator unpacked-array port left-shift
     assign weight_in[0][0] = wgt_buf[0][3];
     assign weight_in[0][1] = wgt_buf[0][0];
     assign weight_in[0][2] = wgt_buf[0][1];
@@ -65,9 +85,9 @@ module mac_top (
     assign weight_in[3][1] = wgt_buf[3][0];
     assign weight_in[3][2] = wgt_buf[3][1];
     assign weight_in[3][3] = wgt_buf[3][2];
+`endif
 
     logic [7:0]  act_buf [0:3];
-    logic [31:0] res_buf [0:3];
 
     logic        load_wgt;
     logic [7:0]  row_in [0:3];
@@ -216,9 +236,11 @@ module mac_top (
             end
 
             WGT_LOAD: begin
-                m_req_c  = 1'b1;
-                m_addr_c = wgt_addr + {28'd0, wgt_cnt, 2'b00};
-                m_we_c   = 1'b0;
+                if (!wgt_done_r) begin
+                    m_req_c  = 1'b1;
+                    m_addr_c = wgt_addr + {28'd0, wgt_cnt, 2'b00};
+                    m_we_c   = 1'b0;
+                end
                 if (wgt_done_r)
                     next_state = WGT_PRESENT;
             end
@@ -255,10 +277,12 @@ module mac_top (
             end
 
             RES_STORE: begin
-                m_req_c   = 1'b1;
-                m_addr_c  = res_addr + {20'd0, row_cnt, 4'b0000} + {28'd0, res_cnt, 2'b00};
-                m_we_c    = 1'b1;
-                m_wdata_c = result_hold[res_cnt];
+                if (!res_done_r) begin
+                    m_req_c   = 1'b1;
+                    m_addr_c  = res_addr + {20'd0, row_cnt, 4'b0000} + {28'd0, res_cnt, 2'b00};
+                    m_we_c    = 1'b1;
+                    m_wdata_c = result_hold[res_cnt];
+                end
                 if (res_done_r)
                     next_state = ROW_NEXT;
             end

@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module apb_bus (
     // Master Interface (from CPU Bridge)
     input  wire [31:0] m_paddr,

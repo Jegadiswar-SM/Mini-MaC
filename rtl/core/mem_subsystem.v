@@ -1,4 +1,6 @@
-module mem_subsystem (
+module mem_subsystem #(
+    parameter NUM_MAC_MASTERS = 4
+) (
     input  logic        clk,
     input  logic        rst_n,
 
@@ -16,22 +18,24 @@ module mem_subsystem (
     output logic [31:0] cpu_rdata,
     output logic        cpu_rvalid,
 
-    input  logic        mac_req,
-    input  logic [31:0] mac_addr,
-    input  logic        mac_we,
-    input  logic [31:0] mac_wdata,
-    output logic [31:0] mac_rdata,
-    output logic        mac_gnt,
-    output logic        mac_rvalid,
-
     input  logic        dma_req,
     input  logic [31:0] dma_addr,
     input  logic        dma_we,
     input  logic [31:0] dma_wdata,
     output logic [31:0] dma_rdata,
     output logic        dma_gnt,
-    output logic        dma_rvalid
+    output logic        dma_rvalid,
+
+    input  logic [NUM_MAC_MASTERS-1:0] mac_req,
+    input  logic [31:0]                mac_addr  [0:NUM_MAC_MASTERS-1],
+    input  logic [NUM_MAC_MASTERS-1:0] mac_we,
+    input  logic [31:0]                mac_wdata [0:NUM_MAC_MASTERS-1],
+    output logic [31:0]                mac_rdata [0:NUM_MAC_MASTERS-1],
+    output logic [NUM_MAC_MASTERS-1:0] mac_gnt,
+    output logic [NUM_MAC_MASTERS-1:0] mac_rvalid
 );
+
+    localparam NUM_MASTERS = 2 + NUM_MAC_MASTERS;
 
     logic        arb_req;
     logic [31:0] arb_addr;
@@ -44,36 +48,87 @@ module mem_subsystem (
     logic sel_ram;
 
     assign instr_gnt = instr_req;
-    assign instr_rvalid = instr_req;
 
-    assign mac_gnt = mac_req && !cpu_req;
-    assign dma_gnt = dma_req && !cpu_req && !mac_req;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            instr_rvalid <= 1'b0;
+        else
+            instr_rvalid <= instr_req;
+    end
+
+    logic [NUM_MAC_MASTERS-1:0] mac_gnt_int;
+    assign mac_gnt = mac_gnt_int;
+
+    genvar gm;
+    generate
+        for (gm = 0; gm < NUM_MAC_MASTERS; gm = gm + 1) begin : gen_mac_gnt
+            logic higher_active;
+            always_comb begin
+                higher_active = 1'b0;
+                if (cpu_req) higher_active = 1'b1;
+                for (int k = 0; k < gm; k = k + 1)
+                    if (mac_req[k]) higher_active = 1'b1;
+                if (dma_req) higher_active = 1'b1;
+                mac_gnt_int[gm] = mac_req[gm] && !higher_active;
+            end
+        end
+    endgenerate
+
+    assign dma_gnt = dma_req && !cpu_req;
+
+    logic [NUM_MASTERS-1:0] arb_onehot;
 
     always_comb begin
-        if (cpu_req) begin
-            arb_req   = 1'b1;
+        arb_onehot = 0;
+        if (cpu_req)
+            arb_onehot[0] = 1'b1;
+        else if (mac_req[0])
+            arb_onehot[1] = 1'b1;
+        else if (mac_req[1])
+            arb_onehot[2] = 1'b1;
+        else if (mac_req[2])
+            arb_onehot[3] = 1'b1;
+        else if (mac_req[3])
+            arb_onehot[4] = 1'b1;
+        else if (dma_req)
+            arb_onehot[5] = 1'b1;
+
+        arb_req   = |arb_onehot;
+        arb_addr  = 32'h0;
+        arb_we    = 1'b0;
+        arb_be    = 4'h0;
+        arb_wdata = 32'h0;
+
+        if (arb_onehot[0]) begin
             arb_addr  = cpu_addr;
             arb_we    = cpu_we;
             arb_be    = cpu_be;
             arb_wdata = cpu_wdata;
-        end else if (mac_req) begin
-            arb_req   = 1'b1;
-            arb_addr  = mac_addr;
-            arb_we    = mac_we;
+        end else if (arb_onehot[1]) begin
+            arb_addr  = mac_addr[0];
+            arb_we    = mac_we[0];
             arb_be    = 4'hF;
-            arb_wdata = mac_wdata;
-        end else if (dma_req) begin
-            arb_req   = 1'b1;
+            arb_wdata = mac_wdata[0];
+        end else if (arb_onehot[2]) begin
+            arb_addr  = mac_addr[1];
+            arb_we    = mac_we[1];
+            arb_be    = 4'hF;
+            arb_wdata = mac_wdata[1];
+        end else if (arb_onehot[3]) begin
+            arb_addr  = mac_addr[2];
+            arb_we    = mac_we[2];
+            arb_be    = 4'hF;
+            arb_wdata = mac_wdata[2];
+        end else if (arb_onehot[4]) begin
+            arb_addr  = mac_addr[3];
+            arb_we    = mac_we[3];
+            arb_be    = 4'hF;
+            arb_wdata = mac_wdata[3];
+        end else if (arb_onehot[5]) begin
             arb_addr  = dma_addr;
             arb_we    = dma_we;
             arb_be    = 4'hF;
             arb_wdata = dma_wdata;
-        end else begin
-            arb_req   = 1'b0;
-            arb_addr  = 32'h0;
-            arb_we    = 1'b0;
-            arb_be    = 4'h0;
-            arb_wdata = 32'h0;
         end
     end
 
@@ -98,20 +153,25 @@ module mem_subsystem (
     );
 
     assign arb_rdata = sel_rom ? instr_rdata : ram_dout;
-
     assign cpu_rdata = arb_rdata;
-    assign mac_rdata = ram_dout;
     assign dma_rdata = ram_dout;
+
+    genvar gr;
+    generate
+        for (gr = 0; gr < NUM_MAC_MASTERS; gr = gr + 1) begin : gen_mac_rdata
+            assign mac_rdata[gr] = ram_dout;
+        end
+    endgenerate
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cpu_rvalid <= 0;
-            mac_rvalid <= 0;
             dma_rvalid <= 0;
+            mac_rvalid <= 0;
         end else begin
             cpu_rvalid <= cpu_req;
-            mac_rvalid <= mac_gnt;
             dma_rvalid <= dma_gnt;
+            mac_rvalid <= mac_gnt;
         end
     end
 

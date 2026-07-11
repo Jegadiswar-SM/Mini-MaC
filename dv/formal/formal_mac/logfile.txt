@@ -1,0 +1,14 @@
+SBY 14:07:56 [formal_mac] Removing directory '/home/bolter/mini-mac/dv/formal/formal_mac'.
+SBY 14:07:56 [formal_mac] Copy '/home/bolter/mini-mac/dv/formal/pe.v' to '/home/bolter/mini-mac/dv/formal/formal_mac/src/pe.v'.
+SBY 14:07:56 [formal_mac] Copy '/home/bolter/mini-mac/dv/formal/systolic_array.v' to '/home/bolter/mini-mac/dv/formal/formal_mac/src/systolic_array.v'.
+SBY 14:07:56 [formal_mac] Copy '/home/bolter/mini-mac/dv/formal/mac_core.v' to '/home/bolter/mini-mac/dv/formal/formal_mac/src/mac_core.v'.
+SBY 14:07:56 [formal_mac] engine_0: smtbmc z3
+SBY 14:07:56 [formal_mac] base: starting process "cd formal_mac/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 14:07:56 [formal_mac] base: systolic_array.v:9: ERROR: syntax error, unexpected '[', expecting ',' or '=' or ')'
+SBY 14:07:56 [formal_mac] base: finished (returncode=1)
+SBY 14:07:56 [formal_mac] base: task failed. ERROR.
+SBY 14:07:56 [formal_mac] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 14:07:56 [formal_mac] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 14:07:56 [formal_mac] summary: engine_0 (smtbmc z3) did not return a status
+SBY 14:07:56 [formal_mac] summary: engine_0 did not produce any traces
+SBY 14:07:56 [formal_mac] DONE (ERROR, rc=16)

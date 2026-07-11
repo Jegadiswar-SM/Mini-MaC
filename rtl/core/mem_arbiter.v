@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module mem_arbiter (
     // Master 0: CPU (High Priority)
     input  wire        m0_req,

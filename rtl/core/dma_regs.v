@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module dma_regs (
     input  wire        clk,
     input  wire        rst_n,

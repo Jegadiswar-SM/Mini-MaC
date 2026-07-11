@@ -1,19 +1,20 @@
 # ============================================================
-# SDC Constraints — Mini-MaC MAC Subsystem @ 100 MHz (10 ns)
+# SDC Constraints — Mini-MaC Multi-Core MAC Subsystem
+# Target: 1.122 GHz (0.891 ns period) — ASAP7 7nm PDK
 # ============================================================
-set PERIOD 10.0
+set PERIOD 0.891
 
 create_clock -name clk -period $PERIOD [get_ports clk]
-set_clock_uncertainty 0.5 [get_clocks clk]
-set_clock_transition  0.3 [get_clocks clk]
-set_clock_latency     1.0 [get_clocks clk]
+set_clock_uncertainty 0.030 [get_clocks clk]
+set_clock_transition  0.020 [get_clocks clk]
+set_clock_latency     0.050 [get_clocks clk]
 
-set_input_delay  -clock clk 5.0 [all_inputs]
-set_output_delay -clock clk 5.0 [all_outputs]
+set_input_delay  -clock clk 0.150 [all_inputs]
+set_output_delay -clock clk 0.150 [all_outputs]
 
-set_false_path -reset_path [get_ports rst_n]
+set_false_path -from [get_ports rst_n]
 
-set_max_fanout 8 [current_design]
-set_max_transition 0.5 [current_design]
+set_max_fanout 16 [current_design]
+set_max_transition 0.050 [current_design]
 
-set_operating_conditions -library sky130_fd_sc_hd__tt_025C_1v80
+set_multicycle_path 1 -setup -from [get_pins -hierarchical -filter "NAME=~*u_array*pe*mul_reg*"] -to [get_pins -hierarchical -filter "NAME=~*u_array*pe*mul_reg*"]

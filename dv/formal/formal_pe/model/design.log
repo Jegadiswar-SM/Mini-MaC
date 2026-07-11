@@ -1,0 +1,195 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2025  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)
+
+-- Executing script file `../model/design.ys' --
+
+1. Executing Verilog-2005 frontend: pe.v
+Parsing formal Verilog input from `pe.v' to AST representation.
+Generating RTLIL representation for module `\pe'.
+Successfully finished Verilog frontend.
+
+2. Executing PREP pass.
+
+2.1. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1.1. Analyzing design hierarchy..
+Top module:  \pe
+
+2.1.2. Analyzing design hierarchy..
+Top module:  \pe
+Removed 0 unused modules.
+
+2.2. Executing PROC pass (convert processes to netlists).
+
+2.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+2.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $proc$pe.v:22$1 in module pe.
+Removed a total of 0 dead cases.
+
+2.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 4 redundant assignments.
+Promoted 0 assignments to connections.
+
+2.2.4. Executing PROC_INIT pass (extract init attributes).
+
+2.2.5. Executing PROC_ARST pass (detect async resets in processes).
+Found async reset \rst_n in `\pe.$proc$pe.v:22$1'.
+
+2.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~1 debug messages>
+
+2.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\pe.$proc$pe.v:22$1'.
+     1/5: $0\acc_out[31:0]
+     2/5: $0\a_out[7:0]
+     3/5: $0\mul_reg[15:0]
+     4/5: $0\a_reg[7:0]
+     5/5: $0\w_reg[7:0]
+
+2.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+2.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\pe.\a_out' using process `\pe.$proc$pe.v:22$1'.
+  created $adff cell `$procdff$11' with positive edge clock and positive level reset.
+Creating register for signal `\pe.\acc_out' using process `\pe.$proc$pe.v:22$1'.
+  created $adff cell `$procdff$16' with positive edge clock and positive level reset.
+Creating register for signal `\pe.\a_reg' using process `\pe.$proc$pe.v:22$1'.
+  created $adff cell `$procdff$21' with positive edge clock and positive level reset.
+Creating register for signal `\pe.\w_reg' using process `\pe.$proc$pe.v:22$1'.
+  created $adff cell `$procdff$26' with positive edge clock and positive level reset.
+Creating register for signal `\pe.\mul_reg' using process `\pe.$proc$pe.v:22$1'.
+  created $adff cell `$procdff$31' with positive edge clock and positive level reset.
+
+2.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+2.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\pe.$proc$pe.v:22$1'.
+Removing empty process `pe.$proc$pe.v:22$1'.
+Cleaned up 1 empty switch.
+
+2.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module pe.
+<suppressed ~10 debug messages>
+
+2.3. Executing FLATTEN pass (flatten design).
+
+2.4. Executing FUTURE pass.
+
+2.5. Executing OPT_EXPR pass (perform const folding).
+Optimizing module pe.
+
+2.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \pe..
+Removed 6 unused cells and 17 unused wires.
+<suppressed ~7 debug messages>
+
+2.7. Executing CHECK pass (checking for obvious problems).
+Checking module pe...
+Found and reported 0 problems.
+
+2.8. Executing OPT pass (performing simple optimizations).
+
+2.8.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module pe.
+
+2.8.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\pe'.
+Removed a total of 0 cells.
+
+2.8.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \pe..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~1 debug messages>
+
+2.8.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \pe.
+Performed a total of 0 changes.
+
+2.8.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\pe'.
+Removed a total of 0 cells.
+
+2.8.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \pe..
+
+2.8.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module pe.
+
+2.8.8. Finished OPT passes. (There is nothing left to do.)
+
+2.9. Executing WREDUCE pass (reducing word size of cells).
+Converting cell pe.$mul$pe.v:34$3 ($mul) from unsigned to signed.
+Removed top 8 bits (of 16) from port A of cell pe.$mul$pe.v:34$3 ($mul).
+Removed top 8 bits (of 16) from port B of cell pe.$mul$pe.v:34$3 ($mul).
+
+2.10. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \pe..
+
+2.11. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+2.12. Executing OPT pass (performing simple optimizations).
+
+2.12.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module pe.
+
+2.12.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\pe'.
+Removed a total of 0 cells.
+
+2.12.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \pe..
+
+2.12.4. Finished fast OPT passes.
+
+2.13. Printing statistics.
+
+=== pe ===
+
+   Number of wires:                 14
+   Number of wire bits:            179
+   Number of public wires:          11
+   Number of public wire bits:     123
+   Number of ports:                  8
+   Number of port bits:             91
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  8
+     $add                            1
+     $adff                           5
+     $mul                            1
+     $mux                            1
+
+2.14. Executing CHECK pass (checking for obvious problems).
+Checking module pe...
+Found and reported 0 problems.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `pe'. Setting top module to pe.
+
+3.1. Analyzing design hierarchy..
+Top module:  \pe
+
+3.2. Analyzing design hierarchy..
+Top module:  \pe
+Removed 0 unused modules.
+
+4. Executing jny backend.
+
+5. Executing RTLIL backend.
+Output filename: ../model/design.il
+
+End of script. Logfile hash: d18056e58a, CPU: user 0.02s system 0.00s, MEM: 15.60 MB peak
+Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)
+Time spent: 29% 4x opt_clean (0 sec), 28% 5x opt_expr (0 sec), ...

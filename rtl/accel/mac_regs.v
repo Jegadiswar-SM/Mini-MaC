@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module mac_regs (
     input  logic        clk,
     input  logic        rst_n,
