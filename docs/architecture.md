@@ -10,10 +10,10 @@ The system is controlled via an APB (Advanced Peripheral Bus) slave interface, a
 
 ```mermaid
 graph TD
-    mac_top[mac_top (Top FSM)]
-    mac_regs[mac_regs (APB Reg File)]
-    systolic_array[systolic_array (Array of PEs)]
-    pe[pe (Processing Element)]
+    mac_top["mac_top (Top FSM)"]
+    mac_regs["mac_regs (APB Reg File)"]
+    systolic_array["systolic_array (Array of PEs)"]
+    pe["pe (Processing Element)"]
 
     mac_top --> mac_regs
     mac_top --> systolic_array
