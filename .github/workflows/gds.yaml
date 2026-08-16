@@ -1,0 +1,22 @@
+name: gds
+on: [push, workflow_dispatch]
+jobs:
+  gds:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: {submodules: recursive}
+      - uses: TinyTapeout/tt-gds-action@ttsky26c
+        with: {pdk: sky130A}
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@ttsky26c
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: {submodules: recursive}
+      - uses: TinyTapeout/tt-gds-action/gl_test@ttsky26c

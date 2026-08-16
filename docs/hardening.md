@@ -1,0 +1,29 @@
+# SKY130 hardening measurement
+
+The original `tiles: "1x1"` declaration was a placeholder and was not based
+on physical implementation. It has been replaced with `tiles: "3x4"`.
+
+Using the current four RTL files, SKY130A `sky130_fd_sc_hd` liberty/LEF data,
+Yosys technology mapping, and OpenROAD global placement at the declared
+10 MHz clock period (100 ns):
+
+| Measurement | Result |
+|---|---:|
+| Mapped standard-cell instances | 12,450 |
+| Mapped cell area | 118,389 µm² |
+| 1x1 core area | 12,772 µm² |
+| 1x1 utilization | 995.1% |
+| 3x3 utilization | 87.6% |
+| 3x4 utilization | 64.4% |
+
+The 3x4 result is the conservative declaration because it leaves placement
+headroom. 3x3 only fits geometrically at very high utilization and is not a
+safe hardening target once routing, clock tree, power grid, and IO margins are
+included.
+
+The official OpenLane flow was also attempted locally. It reached Verilator
+lint, then stopped because this environment lacks Docker and the installed
+OpenLane 2 virtual environment lacks its `libyosys`/`pyosys` runtime. Therefore
+there is not yet an official completed OpenLane GDS/DRC/LVS result; the table
+above is a real mapped-and-placed SKY130 measurement, not a claim of completed
+TinyTapeout hardening.

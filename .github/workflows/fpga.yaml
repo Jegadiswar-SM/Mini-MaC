@@ -1,0 +1,9 @@
+name: fpga
+on: [push, workflow_dispatch]
+jobs:
+  fpga:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: {submodules: recursive}
+      - uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ttsky26c
