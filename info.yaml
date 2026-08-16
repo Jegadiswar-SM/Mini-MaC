@@ -8,10 +8,10 @@ project:
   tiles: "3x4"
   top_module: "tt_um_jegadiswar_sm_minimac"
   source_files:
-    - "src/mac_top.v"
-    - "src/mac_regs.v"
-    - "src/systolic_array.v"
-    - "src/pe.v"
+    - "mac_top.v"
+    - "mac_regs.v"
+    - "systolic_array.v"
+    - "pe.v"
 
 yaml_version: 6
 
