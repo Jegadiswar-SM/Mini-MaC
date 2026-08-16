@@ -1,0 +1,12 @@
+name: Test
+on: [push, workflow_dispatch]
+jobs:
+  cocotb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.11'}
+      - run: pip install -r test/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: cd test && make clean && make && ! grep failure results.xml

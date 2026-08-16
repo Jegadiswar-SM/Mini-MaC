@@ -1,63 +1,33 @@
-# Mini-MaC: 4x4 Systolic Array MAC Accelerator
+# Mini-MaC TinyTapeout submission
 
-Mini-MaC is a synthesizable 4x4 systolic array Multiply-Accumulate (MAC) accelerator designed for high-performance matrix operations. It features an APB control interface, a dedicated memory subsystem arbiter, and a 3-stage Int8 pipeline per processing element.
+Mini-MaC is a 4x4 signed-int8 matrix multiply accelerator for the TTSKY26c
+SKY130 shuttle. Its TinyTapeout top module is
+`tt_um_jegadiswar_sm_minimac`.
 
-## Features
-- **4x4 Systolic Array**: Efficient hardware implementation of matrix multiplication.
-- **Int8 Data Path**: Each processing element (PE) performs 8-bit integer multiplication and 32-bit accumulation.
-- **APB Interface**: Standard APB bus interface for configuration and control (Start/Stop, Address pointers, Status readback).
-- **SoC Integration**: Designed to be integrated with a RISC-V CPU (e.g., Ibex) as a master on the system bus.
-- **Verification-Ready**: Includes a robust C++ testbench using Verilator, facilitating simulation and result verification against known test cases.
+The host writes sixteen row-major weight bytes and sixteen row-major activation
+bytes through the pin protocol, writes the start command, polls completion,
+and reads sixteen 32-bit results one byte at a time. The exact register map,
+pin behavior, matrix convention, and timing are specified in
+[docs/info.md](docs/info.md).
 
-## System Architecture
+## Test
 
-```mermaid
-graph TD
-    subgraph SoC
-        CPU[RISC-V CPU]
-        MAC[Mini-MaC Accelerator]
-        MEM[Memory Subsystem]
-    end
+Install cocotb and Icarus Verilog, then run:
 
-    CPU -- APB --> MAC
-    MAC -- Bus Master --> MEM
+```sh
+make -C test SIM=icarus
 ```
 
-## Getting Started
+The cocotb tests cover reset, disabled operation, a known matrix, zero values,
+maximum signed 8-bit values, and 32-bit result serialization at the maximum
+4-term int8 bound. A 4-term int8 dot product cannot numerically overflow
+32 bits.
 
-### Prerequisites
-- Verilator (version 5.026 recommended)
-- A C++ compiler (g++)
-- A SystemVerilog-compatible environment
+## Submission
 
-### Running Tests
-To run the standalone MAC testbench:
+The only RTL files are the four files in `src/`, listed individually in
+[info.yaml](info.yaml). This repository is licensed under Apache-2.0.
 
-```bash
-cd dv
-# Build the simulation environment (ensure Verilator is installed)
-verilator --cc --exe --top-module mac_top -Wno-fatal -Wno-lint --build \
-  -Wno-UNOPTFLAT --trace -DVCD_TRACE \
-  ../rtl/accel/mac_top.v ../rtl/accel/systolic_array.v \
-  ../rtl/accel/pe.v ../rtl/accel/mac_regs.v \
-  ../dv/tb_mac.cpp
-
-# Run the simulation
-./obj_dir/Vmac_top
-```
-
-## Repository Structure
-
-- `rtl/accel/`: Core accelerator RTL (FSM, PEs, array, registers).
-- `dv/`: Verification environment, testbenches, and waveforms.
-- `sw/`: Firmware driver and example C code.
-- `rtl/core/`: Integration with RISC-V Ibex core (vendor source).
-- `constraints/`: Physical and timing constraints.
-
-## Technical Notes & Known Issues
-- **Verilator Port Mapping**: A systematic 1-column left shift in unpacked array port connections exists in Verilator. A pre-shift workaround is implemented in `rtl/accel/mac_top.v` to cancel this effect. If using a different simulator, verify the port-mapping.
-
-## Documentation
-- [Architecture](docs/architecture.md)
-- [Verification](docs/verification.md)
-- [Software/Firmware](docs/software.md)
+TinyTapeout submissions make their RTL public. This repository is prepared
+with that publication expectation; the author should confirm that permission
+before submitting the shuttle project.

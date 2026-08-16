@@ -1,0 +1,42 @@
+project:
+  title: "Mini-MaC 4x4 int8 matrix MAC"
+  author: "Jegadiswar-SM"
+  discord: ""
+  description: "A 4x4 signed-int8 matrix multiply accelerator with a pin-level register protocol."
+  language: "Verilog"
+  clock_hz: 10000000
+  tiles: "6x2"
+  top_module: "tt_um_jegadiswar_sm_minimac"
+  source_files:
+    - "mac_top.v"
+    - "mac_regs.v"
+    - "systolic_array.v"
+    - "pe.v"
+
+yaml_version: 6
+
+pinout:
+  ui[0]: "command/address bit 0"
+  ui[1]: "command/address bit 1"
+  ui[2]: "command/address bit 2"
+  ui[3]: "command/address bit 3"
+  ui[4]: "command/address bit 4"
+  ui[5]: "command/address bit 5"
+  ui[6]: "transaction command bit 0"
+  ui[7]: "transaction command bit 1"
+  uo[0]: "read data bit 0"
+  uo[1]: "read data bit 1"
+  uo[2]: "read data bit 2"
+  uo[3]: "read data bit 3"
+  uo[4]: "read data bit 4"
+  uo[5]: "read data bit 5"
+  uo[6]: "read data bit 6"
+  uo[7]: "read data bit 7"
+  uio[0]: "write data bit 0"
+  uio[1]: "write data bit 1"
+  uio[2]: "write data bit 2"
+  uio[3]: "write data bit 3"
+  uio[4]: "write data bit 4"
+  uio[5]: "write data bit 5"
+  uio[6]: "write data bit 6"
+  uio[7]: "write data bit 7"
