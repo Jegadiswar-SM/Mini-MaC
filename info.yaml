@@ -5,7 +5,7 @@ project:
   description: "A 4x4 signed-int8 matrix multiply accelerator with a pin-level register protocol."
   language: "Verilog"
   clock_hz: 10000000
-  tiles: "6x2"
+  tiles: "3x4"
   top_module: "tt_um_jegadiswar_sm_minimac"
   source_files:
     - "src/mac_top.v"
