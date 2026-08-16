@@ -21,9 +21,10 @@ headroom. 3x3 only fits geometrically at very high utilization and is not a
 safe hardening target once routing, clock tree, power grid, and IO margins are
 included.
 
-The official OpenLane flow was also attempted locally. It reached Verilator
-lint, then stopped because this environment lacks Docker and the installed
-OpenLane 2 virtual environment lacks its `libyosys`/`pyosys` runtime. Therefore
+The official OpenLane flow was also attempted locally. Docker is unavailable,
+and the local OpenLane 2.3.10 environment did not include a compatible
+`libyosys`/`pyosys` runtime; installing the current `pyosys` release exposed an
+API-version mismatch and the flow still stopped before synthesis. Therefore
 there is not yet an official completed OpenLane GDS/DRC/LVS result; the table
 above is a real mapped-and-placed SKY130 measurement, not a claim of completed
 TinyTapeout hardening.
