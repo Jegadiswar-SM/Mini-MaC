@@ -5,6 +5,7 @@ __pycache__/
 
 # Verilator/Build Artifacts
 obj_dir/
+build/
 *.vcd
 *.o
 *.d
