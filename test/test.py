@@ -53,16 +53,20 @@ async def run_case(dut, weights, activations):
     # mac_regs presents start_o for the following clock; allow mac_top to
     # consume that pulse and clear a previous done indication.
     await tick(dut)
-    # Four rows x (four K passes + one store cycle), plus the start bridge.
-    # Keep a generous bound for the pin-level transaction overhead while
-    # checking the new multi-pass datapath rather than the old 16-PE latency.
-    for _ in range(100):
+    # After the start bridge is consumed, each row takes four K-pass cycles
+    # and one store cycle: four rows * five cycles = 20 rising edges.
+    cycles_to_done = 0
+    for _ in range(21):
         status = await read(dut, 0x01)
         if (status & 0x3) == 0x2:  # done=1, busy=0
             break
+        if cycles_to_done >= 20:
+            raise AssertionError("accelerator exceeded 20 datapath cycles")
         await tick(dut)
+        cycles_to_done += 1
     else:
-        raise AssertionError("accelerator did not finish")
+        raise AssertionError("accelerator did not finish in 20 datapath cycles")
+    assert cycles_to_done == 20, cycles_to_done
     expected = golden_matmul(weights, activations)
     actual = []
     for index in range(16):

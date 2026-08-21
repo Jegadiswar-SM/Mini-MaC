@@ -23,7 +23,9 @@ at a time: four sequential K passes multiply the selected activation by four
 weight columns, with each physical PE retaining its partial sum, then a store
 cycle writes the four accumulated columns to the corresponding result slots.
 Four rows therefore require four passes of the four-MAC datapath, followed by
-the done indication. New writes are accepted
+the done indication. After the start pulse is consumed by the controller, the
+done indication appears after exactly 20 rising edges: four rows multiplied by
+four K-pass cycles plus one store cycle per row. New writes are accepted
 while idle; the wrapper ignores register writes while busy except for the
 internal state progression.
 
