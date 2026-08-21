@@ -5,6 +5,16 @@ from cocotb.triggers import RisingEdge, Timer, ReadOnly
 TOP = 0b01 << 6
 READ = 0b10 << 6
 
+def initialize_power(dut):
+    # The hardened SKY130 netlist exposes explicit power pins; the RTL wrapper
+    # does not.  Drive them only when present so both simulations use the same
+    # testbench.
+    for name, value in (("VPWR", 1), ("VGND", 0)):
+        try:
+            getattr(dut, name).value = value
+        except AttributeError:
+            pass
+
 async def tick(dut):
     await RisingEdge(dut.clk)
 
@@ -66,6 +76,7 @@ async def run_case(dut, weights, activations):
 
 @cocotb.test()
 async def test_reset_ena_and_mac(dut):
+    initialize_power(dut)
     dut.ena.value = 0
     dut.ui_in.value = 0
     dut.uio_in.value = 0
@@ -81,6 +92,7 @@ async def test_reset_ena_and_mac(dut):
 
 @cocotb.test()
 async def test_zero_and_max_int8(dut):
+    initialize_power(dut)
     dut.clk.value = 0
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     dut.rst_n.value = 0
@@ -92,6 +104,7 @@ async def test_zero_and_max_int8(dut):
 
 @cocotb.test()
 async def test_accumulator_32bit_boundary(dut):
+    initialize_power(dut)
     dut.clk.value = 0
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     dut.rst_n.value = 0
