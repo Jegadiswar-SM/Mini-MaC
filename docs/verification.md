@@ -1,40 +1,32 @@
 # Verification
 
-The Mini-MaC accelerator is verified using a C++-based testbench leveraging **Verilator**.
+The Tiny Tapeout submission is verified with cocotb at both RTL and SKY130
+gate level.
 
-## Testbench Overview
+## Tests
 
-The verification environment (`dv/`) is designed to validate the RTL's functionality by simulating the accelerator's interaction with a memory subsystem.
+`test/test.py` contains three regression tests:
 
-- **`dv/tb_mac.cpp`**: The primary C++ testbench. It simulates the APB bus transactions and the memory bus master behavior. It handles the loading of weights/activations and validates the results produced by the `mac_top` module.
-- **`dv/Makefile`**: Orchestrates the compilation and simulation using Verilator.
+- `test_reset_ena_and_mac`: reset, enable, matrix loading, and a normal MAC
+  operation.
+- `test_zero_and_max_int8`: zero operands and the maximum signed-Int8 values.
+- `test_accumulator_32bit_boundary`: 32-bit result serialization and the
+  positive four-term accumulation boundary.
 
-## Verification Strategy
+Each test compares all 16 results with the independent Python
+`golden_matmul()` model. The test also asserts that the current four-PE
+sequencer reaches done after exactly 20 datapath rising edges. That exact-cycle
+assertion is only a regression check; host control should poll status.
 
-1. **Standalone RTL Simulation**: Compiles the Verilog RTL (`rtl/accel/*.v`) with the C++ testbench.
-2. **Matrix Multiplication Tests**:
-   - **Identity Matrix (`A × I`)**: Verifies correct row-wise data preservation.
-   - **All-Ones Matrix (`A × J`)**: Verifies correct accumulation of row sums.
-3. **Trace Generation**: Supports VCD trace dumping (`-DVCD_TRACE`) for debugging signal behavior during simulation.
-
-## Running Tests
-
-To build and execute the simulation:
+## Running locally
 
 ```bash
-cd dv
-# Build the simulation binary (ensure Verilator 5.026 is in PATH)
-verilator --cc --exe --top-module mac_top -Wno-fatal -Wno-lint --build \
-  -Wno-UNOPTFLAT --trace -DVCD_TRACE \
-  ../rtl/accel/mac_top.v ../rtl/accel/systolic_array.v \
-  ../rtl/accel/pe.v ../rtl/accel/mac_regs.v \
-  ../dv/tb_mac.cpp
-
-# Run the generated simulation binary
-./obj_dir/Vmac_top
+cd test
+make -B                 # RTL simulation
+make -B GATES=yes       # gate-level simulation when gate_level_netlist.v exists
 ```
 
-## Regression Notes
-
-- The testbench must actively grant memory requests (`m_gnt_i`) in the simulation loop. Failure to do so will cause the FSM in `mac_top` to hang in the `WGT_LOAD` state.
-- Simulation results verify the correct behavior of the systolic array and the APB register readback logic.
+The gate-level make target includes the SKY130 standard-cell primitives and
+drives the netlist's `VPWR` and `VGND` pins. The official GitHub workflow runs
+the same validation through Tiny Tapeout's GDS, precheck, and gate-level test
+actions.

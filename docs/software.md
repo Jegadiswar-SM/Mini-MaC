@@ -1,36 +1,42 @@
-# Software & Firmware
+# Host-side control
 
-The Mini-MaC accelerator is intended to be controlled by firmware running on an embedded RISC-V processor (such as Ibex).
+Mini-MaC exposes a pin-level register protocol intended for a Tiny Tapeout
+host or demo board. It is not connected to the repository's legacy APB/SoC
+firmware path.
 
-## Driver Overview
+## Transaction format
 
-The driver is responsible for:
-1. **Programming**: Setting up weight/activation/result memory addresses.
-2. **Triggering**: Writing to the `start` register to initiate the FSM.
-3. **Synchronization**: Polling for completion or responding to interrupts (if implemented).
-4. **Data Access**: Using the APB interface to read back specific PE results.
+Drive `ena=1` and select a command in `ui_in[7:6]`:
 
-## Driver Structure (`sw/main.c`)
+- `01`: write the byte on `uio_in` at the address in `ui_in[5:0]`; the write is
+  sampled on the next rising edge.
+- `10`: read the selected address from `uo_out`.
+- `00`: idle.
 
-The firmware driver interacts with the accelerator memory-mapped I/O (MMIO) region.
+Load all 16 weights at `0x10`–`0x1f`, all 16 activations at `0x20`–`0x2f`, and
+write `1` to `0x00` to start. While running, poll read address `0x01` until
+status bit 1 (`done`) is set. Do not replace polling with a fixed 20-cycle
+delay; the cycle count is a verified implementation detail, not a host API
+contract.
 
-```c
-// Example snippet
-#define MAC_BASE 0x40011000
-// Programs registers via pointer arithmetic
+To read a result, write the result index to `0x02`, write the byte number to
+`0x03`, and read address `0x04`. Repeat for bytes 0–3 to reconstruct the
+32-bit result. Results are stored in row-major order.
+
+## Example host algorithm
+
+```text
+reset
+for i = 0..15: write(0x10 + i, weight[i])
+for i = 0..15: write(0x20 + i, activation[i])
+write(0x00, 1)
+repeat:
+    status = read(0x01)
+until status.done == 1
+for index = 0..15:
+    write(0x02, index)
+    result[index] = read_bytes(0x03, 0x04, 4)
 ```
 
-## Compilation
-
-The software directory (`sw/`) includes a `Makefile` to compile firmware for the RISC-V target. It requires a RISC-V cross-compiler toolchain.
-
-- **`sw/crt0.S`**: Minimal assembly startup code to initialize the stack and jump to `main`.
-- **`sw/link.ld`**: Linker script defining the memory layout for the firmware.
-
-To compile the firmware:
-```bash
-cd sw
-make
-```
-
-Ensure the RISC-V toolchain is configured in your environment before building.
+The cocotb driver in `test/test.py` uses the same polling behavior while also
+asserting the current 20-edge latency as a regression check.

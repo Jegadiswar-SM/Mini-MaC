@@ -1,62 +1,47 @@
 # Architecture
 
-The Mini-MaC accelerator is a hardware implementation of a 4x4 systolic array designed for efficient matrix multiplication. The design follows a modular, hierarchical architecture.
+Mini-MaC is a standalone Tiny Tapeout digital wrapper. It is not an APB
+peripheral and does not include the previously planned CPU, DMA, or SoC
+integration in the submitted design.
 
-## High-Level Overview
+## Datapath
 
-The system is controlled via an APB (Advanced Peripheral Bus) slave interface, allowing a host processor (e.g., RISC-V Ibex) to program the accelerator, initiate computation, and read back results. It acts as a bus master to access memory for weights, activations, and result storage.
+The accelerator computes a 4×4 signed-Int8 matrix product:
 
-### Component Hierarchy
-
-```mermaid
-graph TD
-    mac_top["mac_top (Top FSM)"]
-    mac_regs["mac_regs (APB Reg File)"]
-    systolic_array["systolic_array (Array of PEs)"]
-    pe["pe (Processing Element)"]
-
-    mac_top --> mac_regs
-    mac_top --> systolic_array
-    systolic_array --> pe
+```text
+result[row][col] = sum(activations[row][k] * weights[k][col])
+                    for k = 0..3
 ```
 
-## Module Descriptions
+There are four physical `pe` instances, one for each output column. For each
+output row, the controller presents the four activation/weight pairs over four
+successive K-pass cycles. Each PE retains its 32-bit partial sum. A store cycle
+writes the four completed columns into the corresponding row of the 16-entry
+result buffer. The four rows require 4 × (4 compute cycles + 1 store cycle) =
+20 rising edges after the start bridge.
 
-### `mac_top`
-The top-level controller implements a Finite State Machine (FSM) that sequences the entire computation flow:
-1. **WGT_LOAD**: Fetches weights from memory.
-2. **ACT_LOAD**: Fetches activations.
-3. **FEED**: Streams input data into the systolic array.
-4. **DRAIN**: Collects results from the systolic array outputs.
-5. **RES_STORE**: Writes results back to system memory.
+## RTL hierarchy
 
-### `systolic_array`
-Manages a 4x4 grid of Processing Elements (`pe`). It handles the interconnection of horizontal data (`h_wire`) and vertical accumulation data (`v_wire`) between elements.
+```text
+tt_um_jegadiswar_sm_minimac (src/mac_top.v)
+├── mac_regs.v       transaction decoder and readback mux
+└── systolic_array.v four reusable MAC datapaths
+    └── pe.v         signed-Int8 multiply and 32-bit accumulator
+```
 
-### `pe`
-The fundamental unit of computation. Each PE contains:
-- **8-bit multiplier** and **32-bit accumulator**.
-- A 3-stage pipeline structure (simplified, currently implemented in a single `always` block cycle per input, though logically acting as a multi-stage element).
-- Local registers for weights (`w_reg`) and activations (`a_reg`).
+`mac_top` stores the 16 weights, 16 activations, and 16 32-bit results. It
+controls the `IDLE → RUN → STORE → DONE` sequence and exposes the busy/done
+status. `mac_regs` decodes the Tiny Tapeout command/address bus.
 
-## Data Flow
+## Protocol
 
-Data flows through the systolic array in a wave-front manner:
-- **Horizontal**: Activations are passed from one column to the next.
-- **Vertical**: Partial sums (accumulations) are passed from one row to the next.
+The pin-level register map and transaction encoding are documented in
+[`docs/info.md`](info.md). Writes are accepted while idle; writes are ignored
+while the accelerator is busy. A host reads status until `done=1`, then selects
+each result and byte to read the 32-bit result buffer.
 
-## Register Map
+## Implementation note
 
-Accessible via the APB interface:
-
-| Offset | Name | Description |
-| :--- | :--- | :--- |
-| `0x18` | `PE_ADDR` | Pointer to PE readback address. |
-| `0x1C` | `PE_RESULT` | Result data readback. |
-| ... | ... | ... |
-
-*(Configuration parameters for `M`, `K`, `N` dimensions are also managed via register interface.)*
-
-## Design Decisions
-
-- **Verilator Port-Mapping Workaround**: Due to specific Verilator behavior regarding unpacked array ports, a column-shift is manually applied in `mac_top.v` to ensure the systolic array receives correct data. This is guarded by `` `ifdef SYNTHESIS `` to distinguish from non-synthesis simulation environments.
+The four-PE multi-pass organization is intentional: it lowers local routing
+density compared with placing sixteen multiply-accumulate datapaths in the
+small declared tile area.

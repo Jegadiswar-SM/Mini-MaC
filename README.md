@@ -1,63 +1,75 @@
-# Mini-MaC: 4x4 Systolic Array MAC Accelerator
+# Mini-MaC: Tiny Tapeout 4×4 Int8 Matrix MAC
 
-Mini-MaC is a synthesizable 4x4 systolic array Multiply-Accumulate (MAC) accelerator designed for high-performance matrix operations. It features an APB control interface, a dedicated memory subsystem arbiter, and a 3-stage Int8 pipeline per processing element.
+Mini-MaC is a Tiny Tapeout SKY130 digital project implementing a signed 8-bit
+4×4 matrix multiply accelerator. The submission top level is
+`tt_um_jegadiswar_sm_minimac`.
 
-## Features
-- **4x4 Systolic Array**: Efficient hardware implementation of matrix multiplication.
-- **Int8 Data Path**: Each processing element (PE) performs 8-bit integer multiplication and 32-bit accumulation.
-- **APB Interface**: Standard APB bus interface for configuration and control (Start/Stop, Address pointers, Status readback).
-- **SoC Integration**: Designed to be integrated with a RISC-V CPU (e.g., Ibex) as a master on the system bus.
-- **Verification-Ready**: Includes a robust C++ testbench using Verilator, facilitating simulation and result verification against known test cases.
+The design uses four physical MACs and reuses them over four K passes for each
+of the four output rows. This reduces routing density while retaining a full
+16-entry, 32-bit result buffer.
 
-## System Architecture
+## Tiny Tapeout interface
 
-```mermaid
-graph TD
-    subgraph SoC
-        CPU[RISC-V CPU]
-        MAC[Mini-MaC Accelerator]
-        MEM[Memory Subsystem]
-    end
+The wrapper uses the standard `ui_in`, `uo_out`, `uio_in`, `uio_out`, `uio_oe`,
+`ena`, `clk`, and `rst_n` ports. `uio_in` is the 8-bit write-data bus;
+`uio_out` is held low and `uio_oe` is held low.
 
-    CPU -- APB --> MAC
-    MAC -- Bus Master --> MEM
-```
+`ui_in[7:6]` selects the transaction type and `ui_in[5:0]` is the address:
 
-## Getting Started
+| Command | Meaning |
+| --- | --- |
+| `00` | Idle |
+| `01` | Write `uio_in` on the rising clock edge |
+| `10` | Combinational read on `uo_out` |
 
-### Prerequisites
-- Verilator (version 5.026 recommended)
-- A C++ compiler (g++)
-- A SystemVerilog-compatible environment
+Write addresses are:
 
-### Running Tests
-To run the standalone MAC testbench:
+- `0x00`: start when `uio_in[0]` is 1
+- `0x10`–`0x1f`: load the 16 signed 8-bit weights
+- `0x20`–`0x2f`: load the 16 signed 8-bit activations
+- `0x02`: select a result index, 0–15
+- `0x03`: select a result byte, 0–3
+
+Read addresses are:
+
+- `0x01`: status, with bit 0 = busy and bit 1 = done
+- `0x04`: selected result byte
+
+After the start pulse is consumed, computation takes exactly 20 rising edges:
+four K-pass cycles plus one store cycle for each of four rows. A host should
+poll the status register for `done`; it should not assume a fixed delay.
+
+See [docs/info.md](docs/info.md) for the complete protocol description.
+
+## Verification
+
+The cocotb tests in `test/` check reset and enable behavior, signed Int8
+matrix multiplication, the exact 20-edge completion latency, and 32-bit result
+serialization. Expected results come from the independent `golden_matmul()`
+model in `test/test.py`.
+
+Run the RTL tests with:
 
 ```bash
-cd dv
-# Build the simulation environment (ensure Verilator is installed)
-verilator --cc --exe --top-module mac_top -Wno-fatal -Wno-lint --build \
-  -Wno-UNOPTFLAT --trace -DVCD_TRACE \
-  ../rtl/accel/mac_top.v ../rtl/accel/systolic_array.v \
-  ../rtl/accel/pe.v ../rtl/accel/mac_regs.v \
-  ../dv/tb_mac.cpp
-
-# Run the simulation
-./obj_dir/Vmac_top
+cd test
+make -B
 ```
 
-## Repository Structure
+The official Tiny Tapeout GitHub Action also runs hardening, precheck, and
+gate-level tests for the configured SKY130 project.
 
-- `rtl/accel/`: Core accelerator RTL (FSM, PEs, array, registers).
-- `dv/`: Verification environment, testbenches, and waveforms.
-- `sw/`: Firmware driver and example C code.
-- `rtl/core/`: Integration with RISC-V Ibex core (vendor source).
-- `constraints/`: Physical and timing constraints.
+## Repository layout
 
-## Technical Notes & Known Issues
-- **Verilator Port Mapping**: A systematic 1-column left shift in unpacked array port connections exists in Verilator. A pre-shift workaround is implemented in `rtl/accel/mac_top.v` to cancel this effect. If using a different simulator, verify the port-mapping.
+- `src/`: Tiny Tapeout wrapper and accelerator RTL
+- `test/`: cocotb RTL and gate-level tests
+- `docs/`: protocol, architecture, software, and verification documentation
+- `info.yaml`: Tiny Tapeout project metadata, pinout, source list, and tile size
+- `src/config.json`: LibreLane/Tiny Tapeout hardening configuration
 
-## Documentation
-- [Architecture](docs/architecture.md)
-- [Verification](docs/verification.md)
-- [Software/Firmware](docs/software.md)
+## Current submission configuration
+
+- Top module: `tt_um_jegadiswar_sm_minimac`
+- Language: Verilog
+- Clock: 10 MHz nominal
+- Declared area: `3x2` tiles
+- Analog pins: none

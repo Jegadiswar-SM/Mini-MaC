@@ -1,28 +1,17 @@
 # Roadmap
 
-This roadmap captures the current status and future direction for the Mini-MaC accelerator based on development notes.
+The current project scope is the standalone Tiny Tapeout MAC accelerator.
 
-## Current Status
-- **MAC Subsystem Verified**: The 4x4 systolic array, APB control, and memory arbiter are functional.
-- **Verification Environment**: Standalone C++ testbench using Verilator is fully functional with successful matrix multiplication regressions.
-- **Port-Mapping Workaround**: An active workaround for a Verilator-specific port-mapping issue is implemented in `mac_top.v`.
+## Completed
 
-## Planned Improvements
+- 4×4 signed-Int8 matrix multiply with 32-bit accumulation
+- Four physical MAC PEs with a four-pass-per-row sequencer
+- Pin-level Tiny Tapeout register protocol and documented pinout
+- Independent cocotb golden-model checks at RTL and gate level
+- SKY130 hardening, precheck, and detailed-routing validation
 
-### Phase 1: SoC Integration
-- [ ] Integrate with Ibex RISC-V core.
-- [ ] Update `mem_subsystem.v` and `soc_top.v` to support MAC as a bus master with defined arbitration priorities (CPU > MAC > DMA).
+## Possible future work
 
-### Phase 2: Firmware Development
-- [ ] Finalize the C firmware driver in `sw/main.c`.
-- [ ] Implement interrupt-based completion handling instead of polling.
-- [ ] Optimize memory access patterns in the driver to fully saturate the systolic array.
-
-### Phase 3: Hardware Refinement
-- [ ] Address the Verilator port-mapping workaround (revisit the root cause).
-- [ ] Evaluate area/timing performance using a synthesis tool.
-- [ ] Expand the systolic array size (e.g., parameterized 8x8 configuration).
-
-## Limitations & Known Issues
-- **Simulator Compatibility**: The current RTL relies on a pre-shift workaround for Verilator. Porting to other simulators (e.g., Questa, VCS) will require validation of port connectivity.
-- **Parameters**: While the systolic array module supports parameterized `ROWS` and `COLS`, the `mac_top` FSM and register interface are hardcoded for 4x4.
+- Add a board-level host example that polls the status register
+- Add throughput and power measurements on hardware
+- Explore tile-size and placement optimizations for future shuttles
