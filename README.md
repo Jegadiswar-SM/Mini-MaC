@@ -64,7 +64,6 @@ gate-level tests for the configured SKY130 project.
 - `test/`: cocotb RTL and gate-level tests
 - `docs/`: protocol, architecture, software, and verification documentation
 - `info.yaml`: Tiny Tapeout project metadata, pinout, source list, and tile size
-- `src/config.json`: LibreLane/Tiny Tapeout hardening configuration
 
 ## Current submission configuration
 
